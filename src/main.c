@@ -97,13 +97,13 @@ int main(void)
 
         uint64_t end = SDL_GetTicks() - start;
 
-        SDL_Delay((16.67f > end) ? 16.67f - end : 0);
-
         // update display (60hz)
         update_display(&display, chip8.display);
 
         // update timers (60hz)
         update_timers(&chip8);
+
+        SDL_Delay((16.67f > end) ? 16.67f - end : 0);
     }
 
     // cleanup
