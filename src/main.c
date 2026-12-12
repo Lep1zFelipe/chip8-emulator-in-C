@@ -1,5 +1,6 @@
 #include "./includes/chip8.h"
 #include "./includes/display.h"
+#include "./includes/audio.h"
 #include <SDL2/SDL.h>
 #include <assert.h>
 #include <stdbool.h>
@@ -43,15 +44,7 @@ static void update_timers(Chip8 *chip8)
 {
     if (chip8->delay_timer > 0) chip8->delay_timer--;
 
-    if (chip8->sound_timer > 0)
-    {
-        chip8->sound_timer--;
-        // TODO: play sound
-    }
-    else
-    {
-        // TODO: stop playing
-    }
+    if (chip8->sound_timer > 0) chip8->sound_timer--;
 }
 
 int main(void)
@@ -59,15 +52,15 @@ int main(void)
     // declare all the necessary structs
     Chip8 chip8 = {0};
     Display display = {0};
-    // Audio audio = {0};
+    Audio audio = {0};
 
     // initialize structs
     chip8_init(&chip8);
     SDL_display_init(&display);
-    // audio_init(&audio);
+    SDL_audio_init(&audio);
 
     // select and load the ROM
-    const char *ibm_logo_test = "games/TETRIS"; // TODO: select_rom() function
+    const char *ibm_logo_test = "games/tests/7-beep.ch8"; // TODO: select_rom() function
     chip8_load_rom(&chip8, ibm_logo_test);
 
     bool running = true;
@@ -103,12 +96,17 @@ int main(void)
         // update timers (60hz)
         update_timers(&chip8);
 
+        // play audio as long as sound timer is above 0
+        update_audio(&audio, chip8.sound_timer);
+
         SDL_Delay((16.67f > end) ? 16.67f - end : 0);
     }
 
-    // cleanup
-    SDL_display_destroy_and_cleanup(&display);
     // audio cleanup
+    SDL_audio_destroy(&audio);
+
+    // display cleanup
+    SDL_display_destroy_and_cleanup(&display);
 
     exit(0);
 }

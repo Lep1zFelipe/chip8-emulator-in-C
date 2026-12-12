@@ -317,7 +317,7 @@ static void decode_and_execute(Chip8 *chip8, uint16_t opcode)
                 case 0x18:
                     // Fx18 - LD ST, Vx
                     // Set sound timer = Vx.
-                    chip8->registers[x] = chip8->sound_timer;
+                    chip8->sound_timer = chip8->registers[x];
                     break;
                 case 0x1E:
                     // Fx1E - ADD I, Vx

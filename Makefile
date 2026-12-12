@@ -1,8 +1,8 @@
 CC=gcc
 CFLAGS=-Wall -Wextra -Werror -Wno-unused-function $(shell sdl2-config --cflags)
 LDLIBS=$(shell sdl2-config --libs)
-SRC=src/main.c src/display.c src/chip8.c
-INCLUDES=src/includes/display.h src/includes/chip8.h
+SRC=src/main.c src/display.c src/chip8.c src/audio.c
+INCLUDES=src/includes/display.h src/includes/chip8.h src/includes/audio.h
 BIN=main
 
 all: $(BIN)
