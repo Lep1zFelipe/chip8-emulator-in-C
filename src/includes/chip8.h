@@ -1,10 +1,10 @@
 #ifndef CHIP8_H
 #define CHIP8_H
 #include <stdint.h>
-#include <stdbool.h>
 
 #define DISPLAY_WIDTH 64    /**< Width of the CHIP-8 display in pixels. */
 #define DISPLAY_HEIGHT 32   /**< Height of the CHIP-8 display in pixels. */
+#define FONT_START 0x0       /**< Start address in memory of the chip8 fonts. */
 
 typedef struct
 {

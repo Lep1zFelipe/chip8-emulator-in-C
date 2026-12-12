@@ -4,6 +4,8 @@
 #include <assert.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
+#include <stdbool.h>
 
 /*
  * Fetches the next 16-bit opcode from memory at the current program counter.
@@ -29,7 +31,11 @@ static uint16_t fetch(Chip8 * chip8)
 
     return opcode;
 }
-
+/*
+ * Decodes a 16-bit opcode and executes the matching CHIP-8 instruction.
+ * Splits the opcode into its fields (nnn, nn, n, x, y), then uses the
+ * high nibble (and the low bits when needed) to choose the operation.
+ */
 static void decode_and_execute(Chip8 *chip8, uint16_t opcode)
 {
     assert(chip8 != NULL);
@@ -46,13 +52,26 @@ static void decode_and_execute(Chip8 *chip8, uint16_t opcode)
     switch(instruction)
     {
         case 0x0:
+            // switch-case on the third and forth nibble
             switch(nn)
             {
                 case 0xE0:
-                    // 00E0 - CLS: Clear the display
+                    // 00E0 - CLS
+                    // Clear the display
+
+                    // set all the pixels in display to 0 (off)
                     memset(chip8->display, 0, sizeof chip8->display);
                     break;
                 case 0xEE:
+                    // 00EE - RET
+                    // Return from a subroutine.
+
+                    // set PC to the top of the stack
+                    uint8_t top = chip8->SP;
+                    chip8->PC = chip8->stack[top];
+
+                    // decremet SP
+                    chip8->SP--;
                     break;
                 default:
                 {
@@ -61,11 +80,35 @@ static void decode_and_execute(Chip8 *chip8, uint16_t opcode)
                     break;
                 }
             }
+
             break;
         case 0x1:
             // 1nnn - JP addr
             // Jump to location nnn
             chip8->PC = nnn;
+            break;
+        case 0x2:
+            // 2nnn - CALL addr
+            // Call subroutine at nnn.
+
+            // increment the SP and set the top of the stack to PC, then PC = nnn
+            chip8->stack[++chip8->SP] = chip8->PC;
+            chip8->PC = nnn;
+            break;
+        case 0x3:
+            // 3xkk - SE Vx, byte
+            // Skip next instruction if Vx = kk.
+            chip8->PC += (chip8->registers[x] == nn) ? 2 : 0;
+            break;
+        case 0x4:
+            // 4xkk - SNE Vx, byte
+            // Skip next instruction if Vx != kk.
+            chip8->PC += (chip8->registers[x] != nn) ? 2 : 0;
+            break;
+        case 0x5:
+            // 5xy0 - SE Vx, Vy
+            // Skip next instruction if Vx = Vy.
+            chip8->PC += (chip8->registers[x] == chip8->registers[y]) ? 2 : 0;
             break;
         case 0x6:
             // 6xkk - LD Vx, byte
@@ -77,10 +120,95 @@ static void decode_and_execute(Chip8 *chip8, uint16_t opcode)
             // Set Vx = Vx + kk.
             chip8->registers[x] += nn;
             break;
+        case 0x8:
+            // switch-case for the 8xyN instructions
+            switch(n)
+            {
+                case 0x0:
+                    // 8xy0 - LD Vx, Vy
+                    // Set Vx = Vy.
+                    chip8->registers[x] = chip8->registers[y];
+                    break;
+                case 0x1:
+                    // 8xy1 - OR Vx, Vy
+                    // Set Vx = Vx OR Vy.
+                    chip8->registers[x] |= chip8->registers[y];
+                    break;
+                case 0x2:
+                    // 8xy2 - AND Vx, Vy
+                    // Set Vx = Vx AND Vy
+                    chip8->registers[x] &= chip8->registers[y];
+                    break;
+                case 0x3:
+                    // 8xy3 - XOR Vx, Vy
+                    // Set Vx = Vx XOR Vy
+                    chip8->registers[x] ^= chip8->registers[y];
+                    break;
+                case 0x4:
+                    // 8xy4 - ADD Vx, Vy
+                    // Set Vx = Vx + Vy, set VF = carry.
+                    uint16_t sum = chip8->registers[x] + chip8->registers[y];
+
+                    // add the registers (only the 8 LSB are stored in Vx if overflowed)
+                    chip8->registers[x] = (uint8_t) sum;
+
+                    // set the overflow flag
+                    chip8->registers[0xF] = (sum > UINT8_MAX) ? 1 : 0;
+                    break;
+                case 0x5:
+                    // 8xy5 - SUB Vx, Vy
+                    // Set Vx = Vx - Vy, set VF = NOT borrow
+                    chip8->registers[0xF] = (chip8->registers[x] > chip8->registers[y]) ? 1 : 0;
+                    chip8->registers[x] -= chip8->registers[y];
+                    break;
+                case 0x6:
+                    // 8xy6 - SHR Vx {, Vy}
+                    // Set Vx = Vx SHR 1.
+
+                    // if the LSB of Vx is one set VF to 1
+                    chip8->registers[0xF] = ((chip8->registers[x] & 0x01) == 1) ? 1 : 0;
+                    chip8->registers[x] /= 2;
+                    break;
+                case 0x7:
+                    // 8xy7 - SUBN Vx, Vy
+                    // Set Vx = Vy - Vx, set VF = NOT borrow.
+                    chip8->registers[0xF] = (chip8->registers[x] < chip8->registers[y]) ? 1 : 0;
+                    chip8->registers[x] = chip8->registers[y] - chip8->registers[x];
+                    break;
+                case 0xE:
+                    // 8xyE - SHL Vx {, Vy}
+                    // Set Vx = Vx SHL 1.
+
+                    // if the MSB of Vx is one set VF to 1
+                    chip8->registers[0xF] = (((chip8->registers[x] >> 7) & 0x01) == 1) ? 1 : 0;
+                    chip8->registers[x] *= 2;
+                    break;
+            }
+
+            break;
+        case 0x9:
+            // 9xy0 - SNE Vx, Vy
+            // Skip next instruction if Vx != Vy.
+            chip8->PC += (chip8->registers[x] != chip8->registers[y]) ? 2 : 0;
+            break;
         case 0xA:
             // Annn - LD I, addr
             // Set I = nnn
             chip8->I = nnn;
+            break;
+        case 0xB:
+            // Bnnn - JP V0, addr
+            // Jump to location nnn + V0.
+            chip8->PC = nnn + chip8->registers[0x0];
+            break;
+        case 0xC:
+            // Cxkk - RND Vx, byte
+            // Set Vx = random byte AND kk.
+
+            // generate a random number between 0-255
+            uint8_t randy = rand() % 256;
+
+            chip8->registers[x] = randy & nn;
             break;
         case 0xD:
             // Dxyn - DRW Vx, Vy, nibble
@@ -133,6 +261,110 @@ static void decode_and_execute(Chip8 *chip8, uint16_t opcode)
             }
 
             break;
+        case 0xE:
+            // switch-case for the Exxx instructions
+            uint8_t key_value = chip8->registers[x];
+            switch (nn)
+            {
+                case 0x9E:
+                    // Ex9E - SKP Vx
+                    // Skip next instruction if key with the value of Vx is pressed.
+                    if (chip8->keyboard[key_value] == 1)
+                        chip8->PC += 2;
+                    break;
+                case 0xA1:
+                    // ExA1 - SKNP Vx
+                    // Skip next instruction if key with the value of Vx is not pressed.
+                    if (chip8->keyboard[key_value] == 0)
+                        chip8->PC += 2;
+                    break;
+            }
+
+            break;
+        case 0xF:
+            // switch-case for the Fxxx instructions
+            switch(nn)
+            {
+                case 0x07:
+                    // Fx07 - LD Vx, DT
+                    // Set Vx = delay timer value.
+                    chip8->registers[x] = chip8->delay_timer;
+                    break;
+                case 0x0A:
+                    // Fx0A - LD Vx, K
+                    // Wait for a key press, store the value of the key in Vx.
+
+                    bool key_pressed = false;
+                    for (size_t i = 0; i < sizeof chip8->keyboard; i++)
+                    {
+                        if (chip8->keyboard[i] == 0x01)
+                        {
+                            chip8->registers[x] = i;
+                            key_pressed = true;
+                            break;
+                        }
+                    }
+                    
+                    // decrement PC to come back to the same instruction
+                    if (!key_pressed) chip8->PC -= 2;
+
+                    break;
+                case 0x15:
+                    // Fx15 - LD DT, Vx
+                    // Set delay timer = Vx.
+                    chip8->delay_timer = chip8->registers[x];
+                    break;
+                case 0x18:
+                    // Fx18 - LD ST, Vx
+                    // Set sound timer = Vx.
+                    chip8->registers[x] = chip8->sound_timer;
+                    break;
+                case 0x1E:
+                    // Fx1E - ADD I, Vx
+                    // Set I = I + Vx.
+                    uint16_t sum = chip8->I + chip8->registers[x];
+                    
+                    // set VF to 1 if I overflows above 1000
+                    if (sum >= 0x1000) chip8->registers[0xF] = 1;
+
+                    chip8->I = sum;
+                    break;
+                case 0x29:
+                    // Fx29 - LD F, Vx
+                    // Set I = location of sprite for digit Vx.
+
+                    // get the las nibble, thats the character
+                    chip8->I = FONT_START + (chip8->registers[x] & 0x0F) * 5;
+                    break;
+                case 0x33:
+                    // Fx33 - LD B, Vx
+                    // Store BCD representation of Vx in memory locations I, I+1, and I+2.
+                    uint8_t VX_value = chip8->registers[x];
+
+                    for (size_t i = chip8->I + 2; i >= chip8->I; --i)
+                    {
+                        chip8->main_memory[i] = VX_value % 10;
+                        VX_value /= 10;
+                    }
+
+                    break;
+                case 0x55:
+                    // Fx55 - LD [I], Vx
+                    // Store registers V0 through Vx in memory starting at location I.
+                    for (size_t i = 0; i <= x; ++i)
+                        chip8->main_memory[chip8->I + i] = chip8->registers[i];
+
+                    break;
+                case 0x65:
+                    // Fx65 - LD Vx, [I]
+                    // Read registers V0 through Vx from memory starting at location I.
+                    for (size_t i = 0; i <= x; ++i)
+                        chip8->registers[i] = chip8->main_memory[chip8->I + i];
+
+                    break;
+            }
+
+            break;
 
         default:
             printf("Instruction not supported: %d0", instruction);
@@ -180,6 +412,9 @@ void chip8_load_rom(Chip8 *chip8, const char *filename)
 void chip8_init(Chip8 *chip8)
 {
     assert(chip8 != NULL);
+
+    // randomize the random number generator
+    srand(time(NULL));
 
     // set everything to 0
     memset(chip8, 0, sizeof(Chip8));
