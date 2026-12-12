@@ -38,6 +38,22 @@ static void keyboard_handle_event(Chip8 *chip8, SDL_Event *event)
     }
 }
 
+// * updates delay and sound timers every 60hz
+static void update_timers(Chip8 *chip8)
+{
+    if (chip8->delay_timer > 0) chip8->delay_timer--;
+
+    if (chip8->sound_timer > 0)
+    {
+        chip8->sound_timer--;
+        // TODO: play sound
+    }
+    else
+    {
+        // TODO: stop playing
+    }
+}
+
 int main(void)
 {
     // declare all the necessary structs
@@ -51,13 +67,13 @@ int main(void)
     // audio_init(&audio);
 
     // select and load the ROM
-    const char *ibm_logo_test = "games/tests/3-corax+.ch8"; // TODO: select_rom() function
+    const char *ibm_logo_test = "games/TETRIS"; // TODO: select_rom() function
     chip8_load_rom(&chip8, ibm_logo_test);
 
     bool running = true;
     SDL_Event event;
 
-    // main loop (60 fps) // TODO: 60 fps implementation
+    // main loop (60hz)
     while (running)
     {   
         // handle events
@@ -68,16 +84,26 @@ int main(void)
                 running = false; 
                 break;
             }
-
-            keyboard_handle_event(&chip8, &event);
-    
+            
+            if (event.type == SDL_KEYDOWN || event.type == SDL_KEYUP)
+                keyboard_handle_event(&chip8, &event);
         }
 
-        // run one cycle
-        chip8_cycle(&chip8);
+        uint64_t start = SDL_GetTicks();
 
-        // update display (once per frame)
+        // execute approx (INSTRUCIONS_PER_SEC / TIMER_HZ) instructions
+        for (size_t i = 0; i < INSTRUCIONS_PER_SEC / TIMER_HZ; i++)
+            chip8_cycle(&chip8);
+
+        uint64_t end = SDL_GetTicks() - start;
+
+        SDL_Delay((16.67f > end) ? 16.67f - end : 0);
+
+        // update display (60hz)
         update_display(&display, chip8.display);
+
+        // update timers (60hz)
+        update_timers(&chip8);
     }
 
     // cleanup

@@ -2,10 +2,11 @@
 #define CHIP8_H
 #include <stdint.h>
 
-#define DISPLAY_WIDTH 64    /**< Width of the CHIP-8 display in pixels. */
-#define DISPLAY_HEIGHT 32   /**< Height of the CHIP-8 display in pixels. */
-#define FONT_START 0x0       /**< Start address in memory of the chip8 fonts. */
-
+#define DISPLAY_WIDTH 64            /**< Width of the CHIP-8 display in pixels. */
+#define DISPLAY_HEIGHT 32           /**< Height of the CHIP-8 display in pixels. */
+#define FONT_START 0x0              /**< Start address in memory of the chip8 fonts. */
+#define INSTRUCIONS_PER_SEC 800     /**< Instructions CHIP-8 execute per second*/
+#define TIMER_HZ 60                 /**< Refresh rate for display and timers*/
 typedef struct
 {
     uint8_t main_memory[4096];      /**< 4KB of RAM. Programs start at 0x200. Font sprites at 0x000-0x04F. */
