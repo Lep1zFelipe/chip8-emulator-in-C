@@ -133,16 +133,19 @@ static void decode_and_execute(Chip8 *chip8, uint16_t opcode)
                     // 8xy1 - OR Vx, Vy
                     // Set Vx = Vx OR Vy.
                     chip8->registers[x] |= chip8->registers[y];
+                    chip8->registers[0xF] = 0x0;
                     break;
                 case 0x2:
                     // 8xy2 - AND Vx, Vy
                     // Set Vx = Vx AND Vy
                     chip8->registers[x] &= chip8->registers[y];
+                    chip8->registers[0xF] = 0x0;
                     break;
                 case 0x3:
                     // 8xy3 - XOR Vx, Vy
                     // Set Vx = Vx XOR Vy
                     chip8->registers[x] ^= chip8->registers[y];
+                    chip8->registers[0xF] = 0x0;
                     break;
                 case 0x4:
                     // 8xy4 - ADD Vx, Vy
@@ -166,6 +169,7 @@ static void decode_and_execute(Chip8 *chip8, uint16_t opcode)
                     // Set Vx = Vx SHR 1.
 
                     // if the LSB of Vx is one set VF to 1
+                    chip8->registers[x] = chip8->registers[y];
                     chip8->registers[0xF] = ((chip8->registers[x] & 0x01) == 1) ? 1 : 0;
                     chip8->registers[x] /= 2;
                     break;
@@ -180,6 +184,7 @@ static void decode_and_execute(Chip8 *chip8, uint16_t opcode)
                     // Set Vx = Vx SHL 1.
 
                     // if the MSB of Vx is one set VF to 1
+                    chip8->registers[x] = chip8->registers[y];
                     chip8->registers[0xF] = (((chip8->registers[x] >> 7) & 0x01) == 1) ? 1 : 0;
                     chip8->registers[x] *= 2;
                     break;
@@ -294,20 +299,29 @@ static void decode_and_execute(Chip8 *chip8, uint16_t opcode)
                     // Fx0A - LD Vx, K
                     // Wait for a key press, store the value of the key in Vx.
 
-                    bool key_pressed = false;
+                    if (chip8->key != -1 && chip8->keyboard[chip8->key] == 0x0)
+                    {
+                        chip8->waiting_for_press = true;
+                        chip8->registers[x] = chip8->key;
+                        chip8->key = -1;
+                        
+                        return;
+                    }
+
+                    // look if any key was pressed
                     for (size_t i = 0; i < sizeof chip8->keyboard; i++)
                     {
                         if (chip8->keyboard[i] == 0x01)
                         {
-                            chip8->registers[x] = i;
-                            key_pressed = true;
+                            chip8->waiting_for_press = false;
+                            chip8->key = i;
                             break;
                         }
                     }
                     
                     // decrement PC to come back to the same instruction
-                    if (!key_pressed) chip8->PC -= 2;
-
+                    chip8->PC -= 2;
+                    
                     break;
                 case 0x15:
                     // Fx15 - LD DT, Vx
@@ -444,6 +458,10 @@ void chip8_init(Chip8 *chip8)
 
     // copy the fonts in the interpreter memory space
     memcpy(chip8->main_memory, font, sizeof(font));
+
+    // default values for instruction Fx0A
+    chip8->key = -1;
+    chip8->waiting_for_press = true;
 }
 
 void chip8_cycle(Chip8 *chip8)

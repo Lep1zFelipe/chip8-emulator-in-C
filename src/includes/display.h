@@ -2,11 +2,11 @@
 #define DISPLAY_H
 #include <SDL2/SDL.h>
 
-#define DISPLAY_WIDTH  64  /**< Width of the CHIP-8 display in pixels. */
-#define DISPLAY_HEIGHT 32  /**< Height of the CHIP-8 display in pixels. */
-#define SCALE 20           /**< Scale factor for the chip8 pixels. */
-#define COLOR_OFF 0x000000FF   /**< Hexadecimal representation of the 'off' color. */
-#define COLOR_ON 0xFF0000FF   /**< Hexadecimal representation of the 'on' color. */
+#define DISPLAY_WIDTH  64    /**< Width of the CHIP-8 display in pixels. */
+#define DISPLAY_HEIGHT 32    /**< Height of the CHIP-8 display in pixels. */
+#define SCALE 20             /**< Scale factor for the chip8 pixels. */
+#define COLOR_OFF 0x000000FF /**< Hexadecimal representation of the 'off' color. */
+#define COLOR_ON 0xFFFFFFFF  /**< Hexadecimal representation of the 'on' color. */
 
 typedef struct 
 {

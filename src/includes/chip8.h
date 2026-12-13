@@ -1,6 +1,7 @@
 #ifndef CHIP8_H
 #define CHIP8_H
 #include <stdint.h>
+#include <stdbool.h>
 
 #define DISPLAY_WIDTH 64            /**< Width of the CHIP-8 display in pixels. */
 #define DISPLAY_HEIGHT 32           /**< Height of the CHIP-8 display in pixels. */
@@ -19,6 +20,8 @@ typedef struct
     uint16_t stack[16];             /**< Call stack, stores return addresses for up to 16 nested subroutines. */
     uint8_t display[64*32];         /**< Display buffer, 64x32 monochrome pixels. 1 = on, 0 = off. */
     uint8_t keyboard[16];           /**< Keyboard state for 16 keys (0x0-0xF). 1 = pressed, 0 = released. */
+    int8_t key;                     /**< Pressed key, set in Fx0A and stored in Vx */
+    bool waiting_for_press;         /**< True when waiting for a key press in Fx0A, false otherwise */
 } Chip8;
 
 /**

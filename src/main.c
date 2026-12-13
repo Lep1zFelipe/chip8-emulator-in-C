@@ -60,7 +60,7 @@ int main(void)
     SDL_audio_init(&audio);
 
     // select and load the ROM
-    const char *ibm_logo_test = "games/tests/7-beep.ch8"; // TODO: select_rom() function
+    const char *ibm_logo_test = "games/tests/6-keypad.ch8"; // TODO: select_rom() function
     chip8_load_rom(&chip8, ibm_logo_test);
 
     bool running = true;
