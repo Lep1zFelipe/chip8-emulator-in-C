@@ -5,9 +5,6 @@ SRC=src/main.c src/display.c src/chip8.c src/audio.c
 INCLUDES=src/includes/display.h src/includes/chip8.h src/includes/audio.h
 BIN=main
 
-all: $(BIN)
-	./$(BIN)
-
 $(BIN): $(SRC) $(INCLUDES)
 	$(CC) $(CFLAGS) $(SRC) -o $(BIN) $(LDLIBS)
 

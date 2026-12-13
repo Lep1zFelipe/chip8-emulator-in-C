@@ -47,7 +47,17 @@ static void update_timers(Chip8 *chip8)
     if (chip8->sound_timer > 0) chip8->sound_timer--;
 }
 
-int main(void)
+// * looks and sets scale factor in argv
+static void set_scale_factor(int argc, char *argv[], Chip8 *chip8)
+{
+    for (int i = 0; i < argc; i++)
+    {
+        if ((strcmp(argv[i], "--scale") == 0) && (i + 1 < argc))
+            chip8->scale_factor = atoi(argv[i + 1]);
+    }
+}
+
+int main(int argc, char *argv[])
 {
     // declare all the necessary structs
     Chip8 chip8 = {0};
@@ -55,8 +65,12 @@ int main(void)
     Audio audio = {0};
 
     // initialize structs
-    chip8_init(&chip8);
-    SDL_display_init(&display);
+    chip8_init(&chip8); // scale factor is set to 20 by deafault
+
+    // set scale factor
+    set_scale_factor(argc, argv, &chip8);
+
+    SDL_display_init(&display, &chip8);
     SDL_audio_init(&audio);
 
     // select and load the ROM

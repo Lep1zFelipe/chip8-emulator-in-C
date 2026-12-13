@@ -22,6 +22,7 @@ typedef struct
     uint8_t keyboard[16];           /**< Keyboard state for 16 keys (0x0-0xF). 1 = pressed, 0 = released. */
     int8_t key;                     /**< Pressed key, set in Fx0A and stored in Vx */
     bool waiting_for_press;         /**< True when waiting for a key press in Fx0A, false otherwise */
+    int scale_factor;               /**< Window scale factor set from input arg. */
 } Chip8;
 
 /**

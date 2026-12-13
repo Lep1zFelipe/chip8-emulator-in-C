@@ -433,6 +433,9 @@ void chip8_init(Chip8 *chip8)
     // set everything to 0
     memset(chip8, 0, sizeof(Chip8));
 
+    // default scale factor
+    chip8->scale_factor = 20;
+
     // program counter points to the 0x200 location
     chip8->PC = 0x200;
     
