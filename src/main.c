@@ -126,11 +126,11 @@ int main(int argc, char *argv[])
         // update display (60hz)
         update_display(&display, chip8.display);
 
-        // update timers (60hz)
-        update_timers(&chip8);
-
         // play audio as long as sound timer is above 0
         update_audio(&audio, chip8.sound_timer);
+
+        // update timers (60hz)
+        update_timers(&chip8);
 
         SDL_Delay((16.67f > end) ? 16.67f - end : 0);
     }
