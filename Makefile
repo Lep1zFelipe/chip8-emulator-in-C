@@ -11,4 +11,4 @@ $(BIN): $(SRC) $(INCLUDES)
 clean:
 	rm -f $(BIN)
 
-.PHONY: santi clean
+.PHONY: clean

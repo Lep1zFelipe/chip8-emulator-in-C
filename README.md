@@ -13,11 +13,12 @@ CHIP-8 is an interpreted language from the 1970s, originally run on the RCA COSM
 ## Features
 
 - Complete implementation of the 35 original CHIP-8 instructions
-- 64x32 monochrome display rendered through an SDL2 streaming texture, scaled to 1280x640
+- 64x32 monochrome display rendered through an SDL2 streaming texture, with a configurable scale factor
 - Fixed 60 Hz main loop that drives rendering and the delay and sound timers
 - CPU throughput of roughly 800 instructions per second, decoupled from the frame rate
 - 440 Hz square-wave tone generated in an SDL2 audio callback while the sound timer is active
 - 16-key hexadecimal keypad mapped to a QWERTY keyboard
+- ROM and window scale selected from the command line
 - Tested with Timendus' CHIP-8 test suite
 
 ## Architecture
@@ -29,7 +30,7 @@ The emulator core is independent of the platform layer. `chip8.c` contains only 
 | `src/chip8.c` | Machine state, ROM loading, instruction decoding and execution |
 | `src/display.c` | SDL2 window, renderer and conversion of the 1-bit framebuffer to RGBA |
 | `src/audio.c` | SDL2 audio device and square-wave oscillator |
-| `src/main.c` | Main loop, timing, input handling and timer updates |
+| `src/main.c` | Command-line options, main loop, timing, input handling and timer updates |
 
 ### Machine specification
 
@@ -75,15 +76,33 @@ sudo dnf install gcc make SDL2-devel
 ### Compilation
 
 ```bash
-make        # build and run the emulator
-make clean  # remove build output
+make        # build the emulator (produces ./main)
+make clean  # remove the binary
 ```
 
-The project compiles with `-Wall -Wextra -Werror`.
+The project compiles cleanly with `-Wall -Wextra -Werror`.
 
 ## Usage
 
-The ROM to load is set in `src/main.c` through the path passed to `chip8_load_rom()`. Programs are provided in the `games/` directory.
+```bash
+./main [--rom <path>] [--scale <factor>]
+```
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `--rom <path>` | Path to the CHIP-8 program to load | `games/PONG` |
+| `--scale <factor>` | Size of each CHIP-8 pixel on screen; the window is 64x32 multiplied by this value | `20` (1280x640) |
+
+Examples:
+
+```bash
+./main                                # Pong at the default size
+./main --rom games/TETRIS             # Tetris
+./main --rom games/BRIX --scale 10    # Brix in a 640x320 window
+./main --rom games/tests/3-corax+.ch8 # run a test ROM
+```
+
+Programs are provided in the `games/` directory.
 
 ### Controls
 
