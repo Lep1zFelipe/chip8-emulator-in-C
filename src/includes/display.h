@@ -4,7 +4,6 @@
 
 #define DISPLAY_WIDTH  64    /**< Width of the CHIP-8 display in pixels. */
 #define DISPLAY_HEIGHT 32    /**< Height of the CHIP-8 display in pixels. */
-#define SCALE 20             /**< Scale factor for the chip8 pixels. */
 #define COLOR_OFF 0x000000FF /**< Hexadecimal representation of the 'off' color. */
 #define COLOR_ON 0xFFFFFFFF  /**< Hexadecimal representation of the 'on' color. */
 
@@ -23,7 +22,7 @@ typedef struct
  *
  * @param display Pointer to the Display structure to initialize.
  */
-void SDL_display_init(Display *display);
+void SDL_display_init(Display *display, Chip8 *chip8);
 
 /**
  * @brief Destroys all SDL2 resources and shuts down the subsystem.

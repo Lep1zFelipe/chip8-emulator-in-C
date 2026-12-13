@@ -1,11 +1,13 @@
+#include "./includes/chip8.h"
 #include "./includes/display.h"
 #include <stdio.h>
 #include <assert.h>
 #include <stdint.h>
 
-void SDL_display_init(Display *display)
+void SDL_display_init(Display *display, Chip8 *chip8)
 {
     assert(display != NULL);
+    assert(chip8 != NULL);
 
     // initialize SDL
     if (SDL_InitSubSystem(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_TIMER) != 0)
@@ -16,7 +18,7 @@ void SDL_display_init(Display *display)
 
     // create window
     display->window = SDL_CreateWindow("Chip8 Emulator", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, 
-                        DISPLAY_WIDTH * SCALE, DISPLAY_HEIGHT * SCALE, 0);
+                        DISPLAY_WIDTH * chip8->scale_factor, DISPLAY_HEIGHT * chip8->scale_factor, 0);
 
     if (display->window == NULL)
     {
